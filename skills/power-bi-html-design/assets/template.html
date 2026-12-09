@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<!--
+  Power BI HTML mockup starter.
+  Replace DATA + MEASURES + the visual definitions. Keep the shell, the state
+  object and the render loop — they encode Power BI's interaction semantics.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Report</title>
+<style>
+:root{
+  --font:"Segoe UI","Segoe UI Web (West European)",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  --text-primary:#252423; --text-secondary:#605E5C; --text-disabled:#A19F9D;
+  --border:#E1DFDD; --border-strong:#C8C6C4; --gridline:#E1DFDD;
+  --surface:#FFFFFF; --surface-alt:#F3F2F1; --page-bg:#F1F1F1;
+  --good:#1AAB40; --bad:#D64550; --neutral:#605E5C;
+  --c1:#118DFF; --c2:#12239E; --c3:#E66C37; --c4:#6B007B;
+  --c5:#E044A7; --c6:#744EC2; --c7:#D9B300; --c8:#D64550;
+  --radius:8px; --gutter:8px;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--page-bg);font-family:var(--font);color:var(--text-primary);
+     display:flex;justify-content:center;align-items:flex-start;min-height:100vh;padding:16px}
+#scaler{transform-origin:top center}
+#canvas{width:1280px;height:720px;background:var(--surface);padding:12px;
+        display:grid;grid-template-columns:repeat(12,1fr);
+        grid-template-rows:40px 34px 96px 240px 1fr;gap:var(--gutter)}
+
+/* header band */
+.band{grid-column:span 12;display:flex;align-items:center;justify-content:space-between}
+.band h1{font-size:20px;font-weight:600}
+.band .meta{font-size:12px;color:var(--text-secondary)}
+
+/* visual container */
+.v{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);
+   padding:10px 12px 12px;position:relative;display:flex;flex-direction:column;min-width:0}
+.v>.vh{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px}
+.v .vt{font-size:14px;font-weight:600;line-height:18px}
+.v .vs{font-size:11px;color:var(--text-secondary);margin-top:1px}
+.v .icons{display:flex;gap:8px;opacity:0;transition:opacity .15s;font-size:13px;color:var(--text-secondary)}
+.v:hover .icons{opacity:1}
+.v .icons span{cursor:pointer}
+.v .icons span:hover{color:var(--text-primary)}
+.plot{flex:1;min-height:0;position:relative}
+.plot svg{display:block;width:100%;height:100%}
+
+/* legend */
+.lg{display:flex;gap:12px;font-size:12px;color:var(--text-secondary);margin-bottom:4px;flex-wrap:wrap}
+.lg i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px}
+
+/* tile slicer */
+.slicer{grid-column:span 12;display:flex;align-items:center;gap:6px}
+.slicer .lbl{font-size:12px;font-weight:600;margin-right:4px}
+.pill{font-size:12px;padding:5px 12px;border:1px solid var(--border-strong);border-radius:14px;
+      background:#fff;color:var(--text-primary);cursor:pointer;user-select:none;line-height:1}
+.pill.on{background:var(--c1);border-color:var(--c1);color:#fff}
+
+/* new card */
+.cards{display:flex;height:100%;align-items:stretch}
+.cards .cell{flex:1;min-width:0;padding:0 14px;display:grid;align-content:center;
+             grid-template-rows:auto auto auto;row-gap:2px}
+.cards .cell:first-child{padding-left:0}
+.cards .cell:last-child{padding-right:0}
+.cards .cell+.cell{border-left:1px solid var(--border)}
+.cards .val{font-size:32px;font-weight:600;line-height:1.15;
+            font-variant-numeric:tabular-nums;white-space:nowrap}
+.cards .cap,.cards .dlt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cards .cap{font-size:12px;color:var(--text-secondary);line-height:16px}
+.cards .dlt{font-size:11px;line-height:14px;min-height:14px}
+
+/* table */
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);
+        position:sticky;top:0;background:#fff}
+.tbl td{padding:6px 8px;border-bottom:1px solid var(--border)}
+.tbl .num{text-align:right}
+.tbl tbody tr:hover{background:var(--surface-alt)}
+.tbl tbody tr{cursor:pointer}
+.scroll{overflow:auto;height:100%}
+
+.pbi-tooltip{position:fixed;pointer-events:none;z-index:100;background:#fff;
+  border:1px solid var(--border);border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.12);
+  padding:8px 10px;font-size:12px;min-width:140px;display:none}
+.pbi-tooltip .h{font-weight:600;margin-bottom:4px}
+.pbi-tooltip .r{display:flex;align-items:center;gap:6px;line-height:18px}
+.pbi-tooltip .r i{width:8px;height:8px;border-radius:50%}
+.pbi-tooltip .r b{margin-left:auto;font-weight:400}
+</style>
+</head>
+<body>
+<div id="scaler"><div id="canvas">
+
+  <div class="band">
+    <h1>Report title</h1>
+    <div class="meta">FY2026 · Last refresh 26 Aug 2026 08:00</div>
+  </div>
+
+  <div class="slicer" id="slicer"></div>
+
+  <div class="v" style="grid-column:span 12">
+    <div class="vh"><div><div class="vt">Key measures</div></div>
+      <div class="icons"><span>▽</span><span>⤢</span><span>⋯</span></div></div>
+    <div class="cards" id="cards"></div>
+  </div>
+
+  <div class="v" style="grid-column:span 7">
+    <div class="vh"><div><div class="vt">Revenue by month</div>
+      <div class="vs" id="trendSub"></div></div>
+      <div class="icons"><span>↓</span><span>▽</span><span>⤢</span><span>⋯</span></div></div>
+    <div class="plot" id="trend"></div>
+  </div>
+
+  <div class="v" style="grid-column:span 5">
+    <div class="vh"><div><div class="vt">Revenue by segment</div></div>
+      <div class="icons"><span>▽</span><span>⤢</span><span>⋯</span></div></div>
+    <div class="plot" id="donut"></div>
+  </div>
+
+  <div class="v" style="grid-column:span 5">
+    <div class="vh"><div><div class="vt">Revenue by region</div></div>
+      <div class="icons"><span>▽</span><span>⤢</span><span>⋯</span></div></div>
+    <div class="plot" id="bars"></div>
+  </div>
+
+  <div class="v" style="grid-column:span 7">
+    <div class="vh"><div><div class="vt">Detail</div></div>
+      <div class="icons"><span>▽</span><span>⤢</span><span>⋯</span></div></div>
+    <div class="scroll"><table class="tbl" id="table"></table></div>
+  </div>
+
+</div></div>
+<div class="pbi-tooltip" id="tt"></div>
+
+<script>
+/* ---------- data ---------------------------------------------------- */
+let seed = 7;
+const rnd = () => (seed = seed*16807 % 2147483647) / 2147483647;
+
+const REGIONS  = ["Central","Western","Eastern","Southern"];
+const SEGMENTS = ["Retail","Corporate","SME","Private"];
+const MONTHS   = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+const DATA = [];
+MONTHS.forEach((m,mi) => REGIONS.forEach((rg,ri) => SEGMENTS.forEach((sg,si) => {
+  const base = (2.2 - ri*0.35) * (1.6 - si*0.28) * (1 + mi*0.045);
+  const rev  = Math.round(base * (0.82 + rnd()*0.36) * 1_000_000);
+  DATA.push({ month:m, mi, region:rg, segment:sg,
+              revenue:rev, target:Math.round(rev*(0.9+rnd()*0.25)),
+              accounts:Math.round(rev/2600) });
+})));
+
+const MEASURES = {
+  revenue:  r => r.reduce((s,x)=>s+x.revenue,0),
+  target:   r => r.reduce((s,x)=>s+x.target,0),
+  accounts: r => r.reduce((s,x)=>s+x.accounts,0),
+  arpa:     r => MEASURES.revenue(r) / Math.max(1,MEASURES.accounts(r)),
+};
+
+/* ---------- state --------------------------------------------------- */
+const state = { filters:{}, highlight:null };
+const filtered = () => DATA.filter(r =>
+  Object.entries(state.filters).every(([f,v]) => !v.size || v.has(r[f])));
+const isHL = r => !state.highlight || state.highlight.values.has(r[state.highlight.field]);
+
+function setHighlight(field, value, additive){
+  const c = state.highlight;
+  if (c && c.field===field && c.values.has(value) && (c.values.size===1 || additive)){
+    c.values.delete(value);
+    if (!c.values.size) state.highlight = null;
+  } else if (additive && c && c.field===field){ c.values.add(value); }
+  else { state.highlight = { field, values:new Set([value]) }; }
+  render();
+}
+function toggleFilter(field, value){
+  const s = state.filters[field] ||= new Set();
+  s.has(value) ? s.delete(value) : s.add(value);
+  state.highlight = null;
+  render();
+}
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape"){ state.highlight = null; render(); }
+});
+
+/* ---------- formatting ---------------------------------------------- */
+const fmt = (n,{decimals=1,prefix="",suffix=""}={}) => {
+  const a = Math.abs(n); let v,u;
+  if (a>=1e12){v=n/1e12;u="T"} else if(a>=1e9){v=n/1e9;u="bn"}
+  else if(a>=1e6){v=n/1e6;u="M"} else if(a>=1e3){v=n/1e3;u="K"} else {v=n;u=""}
+  return prefix + v.toFixed(u?decimals:0).replace(/\.0$/,"") + u + suffix;
+};
+const pct  = n => (n*100).toFixed(1)+"%";
+const sgn  = n => (n>=0?"+":"\u2212") + Math.abs(n*100).toFixed(1) + "%";
+const PAL  = ["--c1","--c2","--c3","--c4","--c5","--c6","--c7","--c8"];
+const col  = i => `var(${PAL[i%PAL.length]})`;
+const by   = (rows,f) => rows.reduce((m,r)=>(m[r[f]]=(m[r[f]]||0)+r.revenue,m),{});
+
+/* ---------- tooltip -------------------------------------------------- */
+const tt = document.getElementById("tt");
+function showTT(e, head, rows){
+  tt.innerHTML = `<div class="h">${head}</div>` + rows.map(r =>
+    `<div class="r"><i style="background:${r.c||"transparent"}"></i>
+     <span style="color:var(--text-secondary)">${r.k}</span><b>${r.v}</b></div>`).join("");
+  tt.style.display = "block";
+  const x = e.clientX + 12, y = e.clientY + 12;
+  tt.style.left = Math.min(x, innerWidth - tt.offsetWidth - 8) + "px";
+  tt.style.top  = Math.min(y, innerHeight - tt.offsetHeight - 8) + "px";
+}
+const hideTT = () => tt.style.display = "none";
+
+/* ---------- visuals -------------------------------------------------- */
+function renderSlicer(){
+  const sel = state.filters.region || new Set();
+  document.getElementById("slicer").innerHTML =
+    `<span class="lbl">Region</span>` + REGIONS.map(r =>
+      `<span class="pill ${sel.has(r)?"on":""}" data-r="${r}">${r}</span>`).join("");
+}
+document.getElementById("slicer").onclick = e => {
+  const p = e.target.closest(".pill"); if (p) toggleFilter("region", p.dataset.r);
+};
+
+function renderCards(rows){
+  const hl  = rows.filter(isHL);
+  const rev = MEASURES.revenue(hl), tgt = MEASURES.target(hl);
+  const cells = [
+    ["Revenue", fmt(rev,{prefix:"SAR "}), sgn(rev/tgt-1), rev>=tgt],
+    ["Target",  fmt(tgt,{prefix:"SAR "}), null, null],
+    ["Accounts", MEASURES.accounts(hl).toLocaleString(), null, null],
+    ["Revenue per account", fmt(MEASURES.arpa(hl),{prefix:"SAR ",decimals:0}), null, null],
+  ];
+  document.getElementById("cards").innerHTML = cells.map(([cap,val,dlt,good]) =>
+    `<div class="cell"><div class="val">${val}</div><div class="cap">${cap}</div>
+     <div class="dlt"${dlt?` style="color:${good?"var(--good)":"var(--bad)"}"`:""}>${
+       dlt ? dlt+" vs target" : "&nbsp;"}</div></div>`).join("");
+}
+
+function renderTrend(rows){
+  const el = document.getElementById("trend");
+  const W = el.clientWidth, H = el.clientHeight, L=44,R=8,T=8,B=24;
+  const tot = MONTHS.map(m => MEASURES.revenue(rows.filter(r=>r.month===m)));
+  const hlv = MONTHS.map(m => MEASURES.revenue(rows.filter(r=>r.month===m && isHL(r))));
+  const max = Math.max(...tot)*1.1 || 1;
+  const x = i => L + i*(W-L-R)/(MONTHS.length-1);
+  const y = v => T + (1-v/max)*(H-T-B);
+  const path = a => a.map((v,i)=>`${i?"L":"M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  const ticks = [0,.25,.5,.75,1].map(f => {
+    const v = max*f;
+    return `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--gridline)"/>
+            <text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12"
+                  fill="var(--text-secondary)">${fmt(v)}</text>`;
+  }).join("");
+  const dim = state.highlight ? .3 : 1;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${ticks}
+    <path d="${path(tot)}" fill="none" stroke="var(--c1)" stroke-width="2"
+          stroke-linejoin="round" opacity="${dim}"/>
+    ${state.highlight?`<path d="${path(hlv)}" fill="none" stroke="var(--c1)" stroke-width="2"
+          stroke-linejoin="round"/>`:""}
+    ${MONTHS.map((m,i)=>`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="12"
+          fill="var(--text-secondary)">${m}</text>
+      <rect x="${x(i)-14}" y="0" width="28" height="${H-B}" fill="transparent"
+            data-i="${i}" class="hz"/>`).join("")}</svg>`;
+  el.querySelectorAll(".hz").forEach(n => {
+    n.onmousemove = e => { const i=+n.dataset.i;
+      showTT(e, MONTHS[i], [{c:"var(--c1)",k:"Revenue",v:fmt(tot[i],{prefix:"SAR "})}]); };
+    n.onmouseleave = hideTT;
+  });
+  document.getElementById("trendSub").textContent =
+    state.highlight ? `Highlighted: ${[...state.highlight.values].join(", ")}` : "";
+}
+
+function renderBars(rows){
+  const el = document.getElementById("bars");
+  const W = el.clientWidth, H = el.clientHeight, L=8,R=8,T=8,B=24;
+  const tot = by(rows,"region"), hl = by(rows.filter(isHL),"region");
+  const cats = REGIONS.filter(r => tot[r]);
+  const max = Math.max(...cats.map(c=>tot[c]))*1.1 || 1;
+  const bw = (W-L-R)/Math.max(1,cats.length), pad = bw*.2;
+  const h = v => (v/max)*(H-T-B);
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}">` + cats.map((c,i)=>{
+    const xs=L+i*bw+pad/2, w=bw-pad, ht=h(tot[c]), hh=h(hl[c]||0);
+    return `<rect x="${xs}" y="${H-B-ht}" width="${w}" height="${ht}" fill="var(--c1)"
+              opacity="${state.highlight ? .3 : 1}" data-c="${c}" class="bar"/>
+            ${state.highlight?`<rect x="${xs}" y="${H-B-hh}" width="${w}" height="${hh}"
+              fill="var(--c1)" data-c="${c}" class="bar"/>`:""}
+            <text x="${xs+w/2}" y="${H-6}" text-anchor="middle" font-size="12"
+              fill="var(--text-secondary)">${c}</text>`;
+  }).join("") + `</svg>`;
+  el.querySelectorAll(".bar").forEach(n => {
+    n.style.cursor="pointer";
+    n.onclick = e => setHighlight("region", n.dataset.c, e.ctrlKey||e.metaKey);
+    n.onmousemove = e => showTT(e, n.dataset.c,
+      [{c:"var(--c1)",k:"Revenue",v:fmt(tot[n.dataset.c],{prefix:"SAR "})}]);
+    n.onmouseleave = hideTT;
+  });
+}
+
+function renderDonut(rows){
+  const el = document.getElementById("donut");
+  const W = el.clientWidth, H = el.clientHeight;
+  const cx = W*0.36, cy = H/2, r = Math.min(W*0.32,H*0.42), ir = r*0.6;
+  const tot = by(rows,"segment");
+  const cats = SEGMENTS.filter(s=>tot[s]).sort((a,b)=>tot[b]-tot[a]);
+  const sum = cats.reduce((s,c)=>s+tot[c],0) || 1;
+  let a0 = -Math.PI/2;
+  const arcs = cats.map((c,i)=>{
+    const a1 = a0 + 2*Math.PI*tot[c]/sum;
+    const p = (ra,a)=>[cx+ra*Math.cos(a),cy+ra*Math.sin(a)];
+    const [x0,y0]=p(r,a0),[x1,y1]=p(r,a1),[x2,y2]=p(ir,a1),[x3,y3]=p(ir,a0);
+    const big = a1-a0 > Math.PI ? 1 : 0;
+    const dimmed = state.highlight && state.highlight.field==="segment"
+                   && !state.highlight.values.has(c);
+    const d = `M${x0},${y0}A${r},${r} 0 ${big} 1 ${x1},${y1}L${x2},${y2}A${ir},${ir} 0 ${big} 0 ${x3},${y3}Z`;
+    a0 = a1;
+    return `<path d="${d}" fill="${col(i)}" stroke="#fff" stroke-width="2"
+             opacity="${dimmed?.3:1}" data-c="${c}" class="sl" style="cursor:pointer"/>`;
+  }).join("");
+  const legend = cats.map((c,i)=>
+    `<div style="display:flex;align-items:center;gap:6px;line-height:20px">
+       <i style="width:8px;height:8px;border-radius:50%;background:${col(i)};display:inline-block"></i>
+       <span>${c}</span><b style="margin-left:auto;font-weight:400;color:var(--text-secondary)">${pct(tot[c]/sum)}</b>
+     </div>`).join("");
+  el.innerHTML =
+    `<div style="display:flex;height:100%">
+       <div style="flex:1;min-width:0"><svg viewBox="0 0 ${W*0.72} ${H}" preserveAspectRatio="xMidYMid meet"
+         style="width:100%;height:100%">${arcs}</svg></div>
+       <div style="width:120px;font-size:12px;align-self:center">${legend}</div>
+     </div>`;
+  el.querySelectorAll(".sl").forEach(n => {
+    n.onclick = e => setHighlight("segment", n.dataset.c, e.ctrlKey||e.metaKey);
+    n.onmousemove = e => showTT(e, n.dataset.c, [
+      {c:"var(--c1)",k:"Revenue",v:fmt(tot[n.dataset.c],{prefix:"SAR "})},
+      {k:"Share",v:pct(tot[n.dataset.c]/sum)}]);
+    n.onmouseleave = hideTT;
+  });
+}
+
+function renderTable(rows){
+  const agg = {};
+  rows.forEach(r => {
+    const k = r.region+"|"+r.segment;
+    (agg[k] ||= {region:r.region,segment:r.segment,revenue:0,target:0,accounts:0});
+    agg[k].revenue+=r.revenue; agg[k].target+=r.target; agg[k].accounts+=r.accounts;
+  });
+  const list = Object.values(agg).sort((a,b)=>b.revenue-a.revenue);
+  const maxRev = Math.max(...list.map(r=>r.revenue)) || 1;
+  document.getElementById("table").innerHTML =
+    `<thead><tr><th>Region</th><th>Segment</th><th class="num">Revenue</th>
+      <th class="num">Accounts</th><th class="num">vs target</th></tr></thead><tbody>` +
+    list.map(r=>{
+      const v = r.revenue/r.target-1, dim = !isHL({region:r.region,segment:r.segment});
+      return `<tr data-s="${r.segment}" style="opacity:${dim?.35:1}">
+        <td>${r.region}</td><td>${r.segment}</td>
+        <td class="num" style="background:linear-gradient(to left,
+            rgba(17,141,255,.22) ${(r.revenue/maxRev*100).toFixed(0)}%,transparent 0)">
+          ${fmt(r.revenue,{prefix:"SAR "})}</td>
+        <td class="num">${r.accounts.toLocaleString()}</td>
+        <td class="num" style="color:${v>=0?"var(--good)":"var(--bad)"}">${sgn(v)}</td></tr>`;
+    }).join("") + `</tbody>`;
+  document.getElementById("table").querySelectorAll("tbody tr").forEach(tr => {
+    tr.onclick = e => setHighlight("segment", tr.dataset.s, e.ctrlKey||e.metaKey);
+  });
+}
+
+/* ---------- loop ------------------------------------------------------ */
+function render(){
+  const rows = filtered();
+  renderSlicer(); renderCards(rows); renderTrend(rows);
+  renderDonut(rows); renderBars(rows); renderTable(rows);
+}
+function fit(){
+  const s = Math.min(1, (innerWidth-32)/1280, (innerHeight-32)/720);
+  document.getElementById("scaler").style.transform = `scale(${s})`;
+}
+addEventListener("resize", () => { fit(); render(); });
+fit(); render();
+</script>
+</body>
+</html>

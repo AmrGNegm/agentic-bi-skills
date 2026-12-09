@@ -1,0 +1,295 @@
+/* ============================================================
+   notes.css — handwritten revision notes
+   Balance: looks hand-written, stays fully legible for studying.
+   Body font is Patrick Hand (clean); Caveat is used only for
+   headings and margin scribbles where personality helps.
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Patrick+Hand&family=Gloria+Hallelujah&display=swap');
+
+:root {
+  --ink:        #1c3557;   /* main pen — dark blue */
+  --ink-soft:   #4a6285;   /* secondary text */
+  --red:        #c0392b;   /* corrections, warnings */
+  --green:      #1e7a4f;   /* confirmations, examples */
+  --purple:     #6b3fa0;   /* definitions */
+  --orange:     #c2600d;   /* emphasis */
+  --hl-yellow:  #ffe97f;
+  --hl-green:   #b7f0c6;
+  --hl-pink:    #ffc4d6;
+  --hl-blue:    #b9dcff;
+  --paper:      #fdfaf3;
+  --rule:       #dfe6ef;   /* faint ruled lines */
+  --margin-line:#f0c9c9;
+}
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: 'Patrick Hand', cursive;
+  color: var(--ink);
+  font-size: 15.5px;
+  line-height: 1.72;
+}
+
+/* ---------- the page ---------- */
+
+.page {
+  position: relative;
+  width: 210mm;
+  min-height: 297mm;
+  padding: 22mm 16mm 18mm 26mm;
+  background-color: var(--paper);
+  background-image:
+    repeating-linear-gradient(transparent, transparent 26px, var(--rule) 26px, var(--rule) 27px);
+  background-position: 0 22mm;
+  overflow: hidden;
+  page-break-after: always;
+}
+.page:last-child { page-break-after: auto; }
+
+/* red margin line, like a real notebook */
+.page::before {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0; left: 20mm;
+  width: 1.5px;
+  background: var(--margin-line);
+}
+
+.page-num {
+  position: absolute;
+  bottom: 8mm; right: 16mm;
+  font-family: 'Caveat', cursive;
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+/* ---------- cover ---------- */
+
+.cover { text-align: center; padding-top: 65mm; }
+.cover h1 {
+  font-family: 'Caveat', cursive;
+  font-size: 54px;
+  font-weight: 700;
+  margin: 0 0 6px;
+  transform: rotate(-1deg);
+}
+.cover .sub {
+  font-size: 20px;
+  color: var(--ink-soft);
+  margin-bottom: 30px;
+}
+.cover .meta { font-size: 16px; color: var(--ink-soft); }
+
+/* ---------- headings ---------- */
+
+h2 {
+  font-family: 'Caveat', cursive;
+  font-weight: 700;
+  font-size: 34px;
+  margin: 20px 0 4px;
+  color: var(--ink);
+  transform: rotate(-0.6deg);
+}
+h2 .num {
+  display: inline-block;
+  min-width: 34px; height: 34px;
+  margin-right: 10px;
+  border: 2.2px solid var(--red);
+  border-radius: 48% 52% 45% 55% / 55% 45% 55% 45%;   /* wobbly hand-drawn circle */
+  text-align: center;
+  font-size: 21px;
+  line-height: 32px;
+  color: var(--red);
+  transform: rotate(3deg);
+}
+h2::after {
+  content: '';
+  display: block;
+  width: 100%; height: 6px;
+  margin-top: 2px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='6'%3E%3Cpath d='M0 4 Q 60 1 120 4 T 240 4 T 400 3' stroke='%23c2600d' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x;
+  opacity: .8;
+}
+
+h3 {
+  font-family: 'Caveat', cursive;
+  font-size: 25px;
+  font-weight: 700;
+  color: var(--purple);
+  margin: 15px 0 2px;
+}
+
+/* ---------- text ---------- */
+
+p { margin: 6px 0; }
+
+ul, ol { margin: 6px 0 6px 4px; padding-left: 22px; }
+li { margin: 3px 0; }
+ul { list-style: none; padding-left: 18px; }
+ul > li::before {
+  content: '→';
+  color: var(--orange);
+  margin-left: -18px;
+  margin-right: 8px;
+  font-weight: bold;
+}
+ul.check > li::before { content: '✓'; color: var(--green); }
+ul.cross > li::before { content: '✗'; color: var(--red); }
+
+strong { color: var(--red); font-weight: normal; border-bottom: 1.5px solid var(--red); }
+em { font-style: normal; color: var(--purple); }
+code {
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+  background: #eef3fa;
+  border: 1px solid #d5e0ee;
+  border-radius: 3px;
+  padding: 0 4px;
+}
+
+/* ---------- highlighter ---------- */
+
+.hl, .hl-y { background: linear-gradient(180deg, transparent 12%, var(--hl-yellow) 12%, var(--hl-yellow) 88%, transparent 88%); padding: 0 3px; }
+.hl-g { background: linear-gradient(180deg, transparent 12%, var(--hl-green) 12%, var(--hl-green) 88%, transparent 88%); padding: 0 3px; }
+.hl-p { background: linear-gradient(180deg, transparent 12%, var(--hl-pink) 12%, var(--hl-pink) 88%, transparent 88%); padding: 0 3px; }
+.hl-b { background: linear-gradient(180deg, transparent 12%, var(--hl-blue) 12%, var(--hl-blue) 88%, transparent 88%); padding: 0 3px; }
+
+/* ---------- boxes ---------- */
+
+.box {
+  position: relative;
+  margin: 10px 0;
+  padding: 8px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 14px 6px 16px 8px / 8px 16px 6px 14px;  /* uneven = hand-drawn */
+  background: #ffffffaa;
+}
+.box .label {
+  position: absolute;
+  top: -13px; left: 14px;
+  padding: 0 7px;
+  background: var(--paper);
+  font-family: 'Caveat', cursive;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.box.def     { border-color: var(--purple); }
+.box.def .label     { color: var(--purple); }
+.box.example { border-color: var(--green);  background: #f2fbf5cc; }
+.box.example .label { color: var(--green); }
+.box.warn    { border-color: var(--red);    background: #fff5f4cc; }
+.box.warn .label    { color: var(--red); }
+.box.recall  { border-color: var(--orange); border-style: dashed; background: #fffaf0cc; }
+.box.recall .label  { color: var(--orange); }
+.box.recall ol { counter-reset: q; list-style: none; padding-left: 20px; }
+.box.recall ol li { counter-increment: q; }
+.box.recall ol li::before { content: 'Q' counter(q) '.'; color: var(--orange); margin-left: -20px; margin-right: 6px; }
+
+/* one-line idea, the thing to remember */
+.keyline {
+  margin: 10px 0;
+  padding: 8px 14px;
+  border-left: 5px solid var(--orange);
+  background: #fff8e8;
+  font-size: 18px;
+}
+
+/* ---------- margin scribbles ---------- */
+
+.margin-note {
+  float: right;
+  width: 34mm;
+  margin: 4px -8mm 6px 8px;
+  font-family: 'Caveat', cursive;
+  font-size: 18px;
+  color: var(--red);
+  line-height: 1.4;
+  transform: rotate(2deg);
+}
+.margin-note::before { content: '☜ '; }
+
+/* ---------- tables ---------- */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 15.5px;
+}
+th, td {
+  border: 1.6px solid var(--ink-soft);
+  padding: 4px 8px;
+  text-align: left;
+}
+th {
+  font-family: 'Caveat', cursive;
+  font-size: 20px;
+  background: #eaf0f8;
+}
+tr:nth-child(even) td { background: #ffffff77; }
+
+/* ---------- diagrams ---------- */
+
+figure {
+  margin: 10px 0;
+  text-align: center;
+  page-break-inside: avoid;
+}
+figure svg { max-width: 100%; height: auto; }
+figcaption {
+  font-family: 'Caveat', cursive;
+  font-size: 18px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+/* apply to an svg <g> to get wobbly hand-drawn strokes */
+.sketch { filter: url(#roughen); }
+
+/* ---------- references ---------- */
+
+.ref {
+  display: inline-block;
+  vertical-align: super;
+  font-size: 11px;
+  font-family: 'Patrick Hand', cursive;
+  color: #fff;
+  background: var(--ink-soft);
+  border-radius: 50%;
+  width: 15px; height: 15px;
+  line-height: 15px;
+  text-align: center;
+  margin: 0 1px;
+}
+.unverified {
+  color: var(--red);
+  font-size: 14px;
+  border-bottom: 1.5px dotted var(--red);
+}
+
+.sources { font-size: 14.5px; line-height: 1.7; }
+.sources li { margin-bottom: 7px; }
+.sources .src-url { color: var(--ink-soft); font-size: 12.5px; word-break: break-all; }
+
+/* ---------- misc ---------- */
+
+.tape {
+  display: block;
+  width: 90px; height: 24px;
+  background: #ffe9a8cc;
+  border-left: 1px dashed #e0c47f;
+  border-right: 1px dashed #e0c47f;
+  transform: rotate(-3deg);
+  margin: 0 auto 8px;
+}
+
+.avoid-break { page-break-inside: avoid; }
